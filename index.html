@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="attendance-api" content="">
+<meta name="attendance-api" content="https://script.google.com/macros/s/AKfycbzYvGEFfgonda-ejGJtMnfgkGqVsFD__hgZkIifDEjC8jgnRVy53uR5-0Zqt2CtQsjO/exec">
 <title>МОСГАЗСТРОТРЕЙСТ — выход на смену</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -28,6 +28,7 @@ dialog{max-width:min(660px,92vw);width:100%;border:1px solid #adc3d3;border-radi
 @media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr)}}@media(max-width:500px){header div,main{padding-left:14px;padding-right:14px}.panel{padding:16px}}
 @media(max-width:600px){header div{padding-top:16px;padding-bottom:16px}.logo{width:clamp(121px,36vw,170px);height:68px}header strong{letter-spacing:.025em}main{padding-top:22px}.hero{margin-bottom:16px}.panel{padding:18px;border-radius:16px}input,select,button{min-height:48px}.actions>button{flex:1 1 125px}#signIn{width:100%}}
 .connection{max-width:490px;border-left:4px solid #ee862c}.connection p{margin:0;color:#435b70}.connection h2{margin-bottom:6px}.step-hint{margin-bottom:8px;color:#4a6276;font-size:15px}#camera,#snap,#send,#signIn{min-height:48px}
+#login,#entry{border-top:4px solid #ee862c}.panel input,.panel select{background:#f8fbfd}#login{max-width:490px}#signIn{min-width:132px}#person{font-weight:600}#frame,#video{background:#112e4b}button.secondary{border:1px solid #c5d6e5}#notice{max-width:490px} @media(max-width:500px){#login{max-width:none}h1{font-size:35px}header strong{font-size:clamp(12px,4.2vw,20px)}}
 </style>
 </head>
 <body>
@@ -36,12 +37,12 @@ dialog{max-width:min(660px,92vw);width:100%;border:1px solid #adc3d3;border-radi
 <div class="hero"><div><h1>Выход на смену</h1><p class="muted">Отметка выхода со снимком с камеры</p></div><button class="secondary" id="logout" hidden>Выйти</button></div>
 <p id="notice" role="status" hidden></p>
 <section class="panel connection" id="connection" hidden><h2>Подключение к журналу</h2><p>Форма пока не принимает отметки. Она станет доступна, когда будет подключена Google Таблица.</p></section>
-<section class="panel" id="login" hidden><h2>Вход сотрудника</h2><p class="step-hint">Введи индивидуальный код, выданный руководителем.</p><form id="loginForm"><label for="key">Код доступа</label><input id="key" type="password" maxlength="100" required><button id="signIn">Войти</button></form></section>
+<section class="panel" id="login" hidden><h2>Вход сотрудника</h2><p class="step-hint">Введи код, который выдал руководитель бригады.</p><form id="loginForm"><label for="key">Код доступа</label><input id="key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" required><button id="signIn">Войти</button></form></section>
 <div class="layout" id="app" hidden>
 <section class="panel" id="entry">
 <h2>Новая отметка</h2><p id="person" class="muted"></p>
 <form id="report">
-<p class="step-hint">Выбери ФИО и объект, затем сделай снимок с камеры.</p><label for="employee">ФИО</label><select id="employee" required></select>
+<p class="step-hint">Выбери себя и объект. После снимка нажми «Вышел на смену».</p><label for="employee">ФИО</label><select id="employee" required></select>
 <label for="site">Адрес</label><select id="site" required></select>
 <div class="actions"><button type="button" class="secondary" id="camera">Открыть камеру</button><button type="button" class="secondary" id="snap" disabled>Сделать фото</button></div>
 <video id="video" playsinline muted autoplay hidden style="width:100%;margin-top:12px;border-radius:10px"></video>
@@ -67,7 +68,7 @@ function say(text, error = false) {
   $('notice').className = error ? 'error' : '';
 }
 async function request(action,data) {
-  const response = await fetch(apiBase + '/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,code,data})});
+  const response = await fetch(apiBase,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,code,data}),signal:AbortSignal.timeout(25000)});
   const result = await response.json();
   if (!response.ok || result.error) throw new Error(result.error || 'Не удалось сохранить данные.');
   return result.result;
@@ -201,10 +202,7 @@ $('refresh').onclick = () => refresh(true);
 $('close').onclick = () => $('dialog').close();
 window.addEventListener('pagehide',stopCamera);
 (async () => {
-  if (apiBase || location.protocol !== 'file:' && !location.hostname.endsWith('.github.io')) {
-    try { const r = await fetch(apiBase + '/api/config'); live = Boolean((await r.json()).live); }
-    catch { say('Сайт не смог проверить подключение. Обновите страницу.',true); return; }
-  }
+  live = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(apiBase);
   if (live) {
     $('login').hidden = false;
     setInterval(() => { if (!document.hidden) refresh(false); },20000);
