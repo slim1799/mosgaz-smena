@@ -82,7 +82,6 @@ function render(state) {
   $('entry').hidden = live && state.supervisor; $('dashboard').hidden = !live || !state.supervisor;
   $('person').textContent = [state.name,state.schedule].filter(Boolean).join(' · ');
   $('report').hidden = reported;
-  if (!state.supervisor && !state.employees?.length) $('person').textContent = 'Список пока пуст. Руководителю нужно добавить ФИО в таблицу.';
   if (reported) $('person').textContent += ' · Вышел в ' + state.recordedTime + ' МСК';
   signedName = state.name || '';
   const employee = $('employee').value;
